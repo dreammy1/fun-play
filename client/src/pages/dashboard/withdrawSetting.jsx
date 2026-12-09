@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 
 const WithdrawSetting = () => {
   const [minWithdraw, setMinWithdraw] = useState(0);
@@ -6,7 +6,10 @@ const WithdrawSetting = () => {
   const [message, setMessage] = useState("");
   const [currentSettings, setCurrentSettings] = useState(null);
 
-  const baseURL = import.meta.env.VITE_BASE_API_URL || "http://localhost:5000";
+  const baseURL = (
+    import.meta.env.VITE_BASE_API_URL ||
+    (import.meta.env.DEV ? "http://localhost:5000" : "")
+  ).replace(/\/+$/, "");
 
   // Fetch current withdraw settings
   useEffect(() => {
@@ -50,7 +53,7 @@ const WithdrawSetting = () => {
       } else {
         setMessage(data.message || "Failed to update settings.");
       }
-    } catch (err) {
+    } catch {
       setMessage("Server error. Try again.");
     } finally {
       setLoading(false);
