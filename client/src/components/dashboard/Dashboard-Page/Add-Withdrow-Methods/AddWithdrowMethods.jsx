@@ -49,12 +49,13 @@ const ColorPicker = ({ label, name, value, onChange, required }) => (
 );
 
 // Reusable File Input Component
-const FileInput = ({ label, onChange, image, field }) => (
+const FileInput = ({ label, onChange, image, field, required = false }) => (
   <div>
     <label className="block text-sm font-medium text-gray-700">{label}</label>
     <input
       type="file"
       accept="image/*"
+      required={required}
       onChange={(e) => onChange(e, field)}
       className="mt-1 p-3 w-full border border-gray-300 rounded-lg file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 shadow-sm"
     />
@@ -116,6 +117,7 @@ const RichTextEditor = ({
 const AddWithdrawMethods = () => {
   const [withdrawMethods, setWithdrawMethods] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
   const [isEditMode, setIsEditMode] = useState(false);
   const [editId, setEditId] = useState(null);
   const [formData, setFormData] = useState({
@@ -168,7 +170,7 @@ const AddWithdrawMethods = () => {
         const data = await response.json();
         setWithdrawMethods(data);
         setLoading(false);
-      } catch (error) {
+      } catch {
         toast.error("Failed to load withdraw methods.", {
           position: "top-right",
         });
@@ -200,12 +202,12 @@ const AddWithdrawMethods = () => {
           body: uploadFormData,
         }
       );
-      if (!response.ok) throw new Error("Failed to upload image");
-      const data = await response.json();
-      setFormData({ ...formData, [field]: data.filePath });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "Failed to upload image");
+      setFormData((previous) => ({ ...previous, [field]: data.filePath }));
       toast.success("Image uploaded successfully!", { position: "top-right" });
     } catch (error) {
-      toast.error("Failed to upload image.", { position: "top-right" });
+      toast.error(error.message || "Failed to upload image.", { position: "top-right" });
     }
   };
 
@@ -305,6 +307,14 @@ const AddWithdrawMethods = () => {
       });
       return;
     }
+    if (!formData.methodImage) {
+      toast.error("Upload a method image before creating the withdrawal method.", {
+        position: "top-right",
+      });
+      return;
+    }
+    if (saving) return;
+    setSaving(true);
     try {
       const url = isEditMode
         ? `${import.meta.env.VITE_BASE_API_URL}/withdrawPaymentMethod/${editId}`
@@ -313,25 +323,26 @@ const AddWithdrawMethods = () => {
 
       const response = await fetch(url, {
         method,
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${localStorage.getItem("token") || ""}`,
+        },
         body: JSON.stringify(formData),
       });
-
-      if (!response.ok)
-        throw new Error(
-          `Failed to ${isEditMode ? "update" : "create"} withdraw method`
-        );
-      const data = await response.json();
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(data.error || data.message || `Failed to ${isEditMode ? "update" : "create"} withdrawal method`);
+      }
 
       if (isEditMode) {
-        setWithdrawMethods(
-          withdrawMethods.map((method) =>
+        setWithdrawMethods((previous) =>
+          previous.map((method) =>
             method._id === editId ? { _id: editId, ...formData } : method
           )
         );
       } else {
-        setWithdrawMethods([
-          ...withdrawMethods,
+        setWithdrawMethods((previous) => [
+          ...previous,
           { _id: data.data.insertedId, ...formData },
         ]);
       }
@@ -340,12 +351,9 @@ const AddWithdrawMethods = () => {
       resetForm();
       setShowForm(false);
     } catch (error) {
-      toast.error(
-        isEditMode
-          ? "Failed to update withdraw method."
-          : "Failed to create withdraw method.",
-        { position: "top-right" }
-      );
+      toast.error(error.message || (isEditMode ? "Failed to update withdrawal method." : "Failed to create withdrawal method."), { position: "top-right" });
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -361,7 +369,7 @@ const AddWithdrawMethods = () => {
       setEditId(id);
       setIsEditMode(true);
       setShowForm(true);
-    } catch (error) {
+    } catch {
       toast.error("Failed to load withdraw method.", { position: "top-right" });
     }
   };
@@ -376,6 +384,9 @@ const AddWithdrawMethods = () => {
           `${import.meta.env.VITE_BASE_API_URL}/withdrawPaymentMethod/${id}`,
           {
             method: "DELETE",
+            headers: {
+              Authorization: `Bearer ${localStorage.getItem("token") || ""}`,
+            },
           }
         );
         if (!response.ok) throw new Error("Failed to delete withdraw method");
@@ -385,7 +396,7 @@ const AddWithdrawMethods = () => {
         toast.success("Withdraw method deleted successfully.", {
           position: "top-right",
         });
-      } catch (error) {
+      } catch {
         toast.error("Failed to delete withdraw method.", {
           position: "top-right",
         });
@@ -565,6 +576,7 @@ const AddWithdrawMethods = () => {
                 onChange={handleFileUpload}
                 image={formData.methodImage}
                 field="methodImage"
+                required={!formData.methodImage}
               />
 
               {/* Payment Page Image */}
@@ -762,9 +774,10 @@ const AddWithdrawMethods = () => {
               </button>
               <button
                 type="submit"
-                className="flex items-center px-4 py-2 bg-gradient-to-r from-green-600 to-green-500 text-white rounded-lg hover:from-green-700 hover:to-green-600 transition duration-200 shadow-sm"
+                disabled={saving}
+                className="flex items-center px-4 py-2 bg-gradient-to-r from-green-600 to-green-500 text-white rounded-lg hover:from-green-700 hover:to-green-600 transition duration-200 shadow-sm disabled:cursor-not-allowed disabled:opacity-60"
               >
-                <FaPlus className="mr-2" /> {isEditMode ? "Update" : "Create"}{" "}
+                {saving ? <FaSpinner className="mr-2 animate-spin" /> : <FaPlus className="mr-2" />} {saving ? "Saving…" : isEditMode ? "Update" : "Create"}{" "}
                 Withdraw Method
               </button>
             </div>

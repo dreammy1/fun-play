@@ -8,7 +8,7 @@ import {
 
 import { FaAffiliatetheme, FaUsers } from "react-icons/fa";
 import { PiCashRegister } from "react-icons/pi";
-import { GiGamepadCross, GiRibbonMedal } from "react-icons/gi";
+import { GiRibbonMedal } from "react-icons/gi";
 import { SlGameController } from "react-icons/sl";
 import { BsBank, BsFront, BsPiggyBank, BsShop } from "react-icons/bs";
 import { useState } from "react";
@@ -132,7 +132,7 @@ const DashboardLayout = () => {
       icon: <BsBank />,
       submenu: [
         { name: "Withdraw Method", path: "/dashboard/withdrawMethods" },
-        { name: "Withdraw History", path: "/dashboard/WithdrawalHistory" },
+        { name: "Withdrawal Requests", path: "/dashboard/withdrawal-requests" },
         { name: "Withdraw Setting", path: "/dashboard/withdraw-setting" },
       ],
     },

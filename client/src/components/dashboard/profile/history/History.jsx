@@ -56,16 +56,27 @@ const History = () => {
 
   const getStatusColor = (status) => {
     switch (status?.toLowerCase()) {
+      case "successful":
       case "completed":
         return "text-green-600";
       case "pending":
         return "text-yellow-600";
+      case "processing":
+        return "text-blue-600";
+      case "failed":
+      case "cancelled":
       case "incomplete timeout":
       case "rejected":
         return "text-red-600";
       default:
         return "text-gray-600";
     }
+  };
+
+  const displayStatus = (status) => {
+    if (status === "completed") return "successful";
+    if (status === "cancelled") return "failed";
+    return status || "N/A";
   };
 
   return (
@@ -180,9 +191,11 @@ const History = () => {
                     <div>
                       <span className={`font-medium ${getStatusColor(transaction.status)}`}>
                         {transaction.status === "incomplete timeout" ||
-                        transaction.status === "rejected"
+                        transaction.status === "rejected" ||
+                        transaction.status === "failed" ||
+                        transaction.status === "cancelled"
                           ? "প্রত্যাখ্যান"
-                          : transaction.status || "N/A"}
+                          : displayStatus(transaction.status)}
                       </span>
                       <div className="text-gray-500 text-xs mt-1">
                    
@@ -244,9 +257,11 @@ const History = () => {
                       <td className="py-3 px-4 text-sm">
                         <span className={`font-medium ${getStatusColor(transaction.status)}`}>
                           {transaction.status === "incomplete timeout" ||
-                          transaction.status === "rejected"
+                          transaction.status === "rejected" ||
+                          transaction.status === "failed" ||
+                          transaction.status === "cancelled"
                             ? "প্রত্যাখ্যান"
-                            : transaction.status || "N/A"}
+                            : displayStatus(transaction.status)}
                         </span>
                         <div className="text-gray-500 text-xs mt-1">
                            <p>Reason: {transaction.reason || "N/A"}</p>
