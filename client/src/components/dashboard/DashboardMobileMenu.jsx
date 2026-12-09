@@ -5,12 +5,11 @@ import { useToasts } from "react-toast-notifications";
 import { IoIosArrowDown, IoIosArrowForward, IoMdMenu } from "react-icons/io";
 import { IoClose } from "react-icons/io5";
 import { FaRegCircle, FaRegUserCircle } from "react-icons/fa";
-import { useGetHomeControlsQuery } from "../../redux/features/allApis/homeControlApi/homeControlApi";
 import { logout } from "../../redux/slices/authSlice";
 import Modal from "../shared/modal/Modal";
+import brandLogo from "../../assets/images/babu88-admin-logo.jpg";
 
 const DashboardMobileMenu = ({ open, menuItems }) => {
-  const { data: homeControls, isLoading } = useGetHomeControlsQuery();
   const { user, token } = useSelector((state) => state.auth);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
@@ -38,10 +37,6 @@ const DashboardMobileMenu = ({ open, menuItems }) => {
       document.removeEventListener("mousedown", handleClickOutside);
     };
   }, [setIsSidebarOpen]);
-
-  const logo = homeControls?.find(
-    (control) => control.category === "logo" && control.isSelected
-  );
 
   // Toggle the sidebar
   const toggleSidebar = () => {
@@ -161,15 +156,7 @@ const DashboardMobileMenu = ({ open, menuItems }) => {
         >
           <div className="flex justify-between bg-[#222222]">
             <div className="py-2 ps-4">
-              {isLoading ? (
-                <div className="w-32 h-10 bg-gray-300 animate-pulse rounded"></div>
-              ) : (
-                <img
-                  src={`${import.meta.env.VITE_BASE_API_URL}${logo?.image}`}
-                  className="w-28"
-                  alt=""
-                />
-              )}
+              <img src={brandLogo} className="h-12 w-12 rounded-full object-cover" alt="Babu88 brand logo" />
             </div>
             <div
               className="text-white cursor-pointer mt-1"

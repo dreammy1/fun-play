@@ -406,7 +406,10 @@ const usersApi = (
       if (!user) return res.status(404).json({ error: "User not found" });
 
       const pendingTransactions = await withdrawTransactionsCollection
-        .find({ userId: new ObjectId(req.user.userId), status: "pending" })
+        .find({
+          userId: new ObjectId(req.user.userId),
+          status: { $in: ["pending", "processing"] },
+        })
         .toArray();
       const totalPendingAmount = pendingTransactions.reduce(
         (acc, curr) => acc + curr.amount,

@@ -10,6 +10,7 @@ import { useDispatch } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import { useToasts } from "react-toast-notifications";
 import image from "@/assets/admin/adminImage.webp";
+import brandLogo from "@/assets/images/babu88-admin-logo.jpg";
 
 const AdminLogin = () => {
   const [loginUser, { isLoading }] = useLoginUserMutation();
@@ -80,7 +81,7 @@ const AdminLogin = () => {
       <div className="flex flex-col justify-center items-center w-full md:w-1/2 px-6 lg:px-20 py-3 -mt-12 md:mt-0 z-10 ">
         <div className="w-full max-w-md space-y-8">
           <div className="text-center">
-            <img src={``} alt="" />
+            <img src={brandLogo} alt="Babu88 brand logo" className="mx-auto h-20 w-20 rounded-full object-cover" />
             <h2 className="text-white text-lg font-semibold mt-2">
               Welcome To Admin Login
             </h2>

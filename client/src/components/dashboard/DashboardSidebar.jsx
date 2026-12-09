@@ -2,12 +2,11 @@ import { useEffect, useState } from "react";
 import { IoIosArrowBack } from "react-icons/io";
 import { Link } from "react-router-dom";
 import { FaAngleDown, FaRegCircle } from "react-icons/fa";
-import { useGetHomeControlsQuery } from "../../redux/features/allApis/homeControlApi/homeControlApi";
 import { useGetAgentsQuery } from "../../redux/features/allApis/usersApi/usersApi";
 import Modal from "../shared/modal/Modal";
+import brandLogo from "../../assets/images/babu88-admin-logo.jpg";
 
 const DashboardSidebar = ({ open, setOpen, menuItems }) => {
-  const { data: homeControls, isLoading } = useGetHomeControlsQuery();
   const { data: allAgents } = useGetAgentsQuery();
   const [previousAgentCount, setPreviousAgentCount] = useState(0);
   const [newAgentNotification, setNewAgentNotification] = useState(false);
@@ -38,10 +37,6 @@ const DashboardSidebar = ({ open, setOpen, menuItems }) => {
       setNewAgentNotification(false); // Remove red circle after visiting
     }
   };
-
-  const logo = homeControls?.find(
-    (control) => control.category === "logo" && control.isSelected
-  );
 
   // Toggle submenu visibility
   const toggleSubmenu = (menu) => {
@@ -85,18 +80,10 @@ const DashboardSidebar = ({ open, setOpen, menuItems }) => {
                 to={"/"}
                 className="flex items-center gap-1 px-2 py-0.5 rounded-lg"
               >
-                {isLoading ? (
-                  <div className="w-32 h-10 bg-gray-300 animate-pulse rounded"></div>
-                ) : (
-                  <div className="flex flex-col">
-                    <img
-                      className="w-32"
-                      src={`${import.meta.env.VITE_BASE_API_URL}${logo?.image}`}
-                      alt="Logo"
-                    />
-                    <p className="text-white text-xs">Admin Dashboard</p>
-                  </div>
-                )}
+                <div className="flex flex-col items-center">
+                  <img className="h-10 w-10 rounded-full object-cover" src={brandLogo} alt="Babu88 brand logo" />
+                  <p className="text-white text-xs">Admin Dashboard</p>
+                </div>
               </Link>
             </div>
             <div>

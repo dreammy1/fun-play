@@ -344,14 +344,18 @@ async function run() {
 
     app.use(
       "/withdrawPaymentMethod",
-      withdrawPaymentMethodApi(withdrawPaymentMethodCollection)
+      withdrawPaymentMethodApi(
+        withdrawPaymentMethodCollection,
+        usersCollection
+      )
     );
     app.use(
       "/withdrawTransactions",
       withdrawTransactionsApi(
         withdrawTransactionsCollection,
         usersCollection,
-        withdrawPaymentMethodCollection
+        withdrawPaymentMethodCollection,
+        client
       )
     );
     app.use(

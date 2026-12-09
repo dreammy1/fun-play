@@ -34,7 +34,7 @@ import DepositHistory from "@/components/dashboard/Dashboard-Page/Deposit-Histor
 import AddWithdrawMethods from "@/components/dashboard/Dashboard-Page/Add-Withdrow-Methods/AddWithdrowMethods";
 import GameHistory from "@/components/dashboard/Dashboard-Page/Game-History/GameHistory";
 import AdminLogin from "@/pages/AdminLogin";
-import WithdrawalHistory from "@/components/dashboard/Dashboard-Page/Withdrawal-History/WithdrawalHistory";
+import WithdrawalRequests from "@/components/dashboard/Dashboard-Page/Withdrawal-History/WithdrawalRequests";
 import History from "./../components/dashboard/profile/history/History";
 import AddCategories from "@/pages/dashboard/AddCategories";
 import AddGame from "@/pages/dashboard/AddGame";
@@ -251,7 +251,11 @@ const router = createBrowserRouter([
 
       {
         path: "WithdrawalHistory",
-        element: <WithdrawalHistory />, // Add the new route
+        element: <WithdrawalRequests />,
+      },
+      {
+        path: "withdrawal-requests",
+        element: <WithdrawalRequests />,
       },
       {
         path: "uploadGameAutomation",

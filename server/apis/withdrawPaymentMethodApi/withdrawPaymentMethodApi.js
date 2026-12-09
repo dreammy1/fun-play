@@ -1,56 +1,66 @@
 const express = require("express");
-const router = express.Router();
 const { ObjectId } = require("mongodb");
+const createRequireAdmin = require("../../middleware/requireAdmin");
 
-module.exports = (withdrawPaymentMethodCollection) => {
-  // Create a new withdraw payment method (POST)
-  router.post("/", async (req, res) => {
+const validateMethod = (body) => {
+  const {
+    methodName,
+    methodNameBD,
+    methodImage,
+    color,
+    backgroundColor,
+    buttonColor,
+    userInputs = [],
+    status = "active",
+  } = body;
+
+  if (
+    ![methodName, methodNameBD, methodImage, color, backgroundColor, buttonColor].every(
+      (value) => typeof value === "string" && value.trim()
+    )
+  ) {
+    return "Method name, Bengali name, method image, and colors are required";
+  }
+  if (!Array.isArray(userInputs)) return "User inputs must be a list";
+  if (!userInputs.every((input) =>
+    input &&
+    typeof input.name === "string" &&
+    input.name.trim() &&
+    ["text", "number", "file"].includes(input.type)
+  )) {
+    return "Each user input needs a name and a valid type";
+  }
+  if (!Array.isArray(body.gateway ?? [])) return "Gateways must be a list";
+  if (!["active", "inactive"].includes(status)) return "Invalid status value";
+  return null;
+};
+
+module.exports = (withdrawPaymentMethodCollection, usersCollection) => {
+  const router = express.Router();
+  const requireAdmin = createRequireAdmin(usersCollection);
+
+  router.post("/", requireAdmin, async (req, res) => {
     try {
+      const error = validateMethod(req.body);
+      if (error) return res.status(400).json({ error });
+
       const {
         methodName,
         methodNameBD,
         methodImage,
         gateway = [],
-        color = "#000000",
+        color,
         userInputs = [],
         paymentPageImage = "",
         instruction = "",
         instructionBD = "",
         status = "active",
-        backgroundColor = "#ffffff",
-        buttonColor = "#000000",
+        backgroundColor,
+        buttonColor,
       } = req.body;
-
-      // Validate required fields
-      if (
-        !methodName ||
-        !methodNameBD ||
-        !methodImage ||
-        !color ||
-        !backgroundColor ||
-        !buttonColor
-      ) {
-        return res.status(400).json({ error: "Required fields are missing" });
-      }
-
-      // Validate userInputs
-      for (const input of userInputs) {
-        if (!["text", "number", "file"].includes(input.type)) {
-          return res.status(400).json({ error: "Invalid user input type" });
-        }
-        if (!input.name) {
-          return res.status(400).json({ error: "User input name is required" });
-        }
-      }
-
-      // Validate status
-      if (!["active", "inactive"].includes(status)) {
-        return res.status(400).json({ error: "Invalid status value" });
-      }
-
       const newMethod = {
-        methodName,
-        methodNameBD,
+        methodName: methodName.trim(),
+        methodNameBD: methodNameBD.trim(),
         methodImage,
         gateway,
         color,
@@ -65,134 +75,105 @@ module.exports = (withdrawPaymentMethodCollection) => {
       };
 
       const result = await withdrawPaymentMethodCollection.insertOne(newMethod);
-      res.status(201).json({
+      return res.status(201).json({
         message: "Withdraw payment method created",
         data: { insertedId: result.insertedId },
       });
     } catch (err) {
       console.error("Error in POST /withdrawPaymentMethod:", err);
-      res.status(500).json({ error: err.message });
+      return res.status(500).json({ error: "Unable to create withdrawal method" });
     }
   });
 
-  // Get all withdraw payment methods (GET)
-  router.get("/", async (req, res) => {
+  router.get("/", async (_req, res) => {
     try {
       const methods = await withdrawPaymentMethodCollection.find({}).toArray();
-      res.status(200).json(methods);
+      return res.status(200).json(methods);
     } catch (err) {
       console.error("Error in GET /withdrawPaymentMethod:", err);
-      res.status(500).json({ error: err.message });
+      return res.status(500).json({ error: "Unable to load withdrawal methods" });
     }
   });
 
-  // Get a specific withdraw payment method (GET by ID)
   router.get("/:id", async (req, res) => {
     try {
-      const { id } = req.params;
-      const method = await withdrawPaymentMethodCollection.findOne({ _id: new ObjectId(id) });
-      if (!method) {
-        return res.status(404).json({ error: "Method not found" });
+      if (!ObjectId.isValid(req.params.id)) {
+        return res.status(400).json({ error: "Invalid method ID" });
       }
-      res.status(200).json(method);
+      const method = await withdrawPaymentMethodCollection.findOne({
+        _id: new ObjectId(req.params.id),
+      });
+      if (!method) return res.status(404).json({ error: "Method not found" });
+      return res.status(200).json(method);
     } catch (err) {
       console.error("Error in GET /withdrawPaymentMethod/:id:", err);
-      res.status(500).json({ error: err.message });
+      return res.status(500).json({ error: "Unable to load withdrawal method" });
     }
   });
 
-  // Update a withdraw payment method (PUT)
-  router.put("/:id", async (req, res) => {
+  router.put("/:id", requireAdmin, async (req, res) => {
     try {
-      const { id } = req.params;
+      if (!ObjectId.isValid(req.params.id)) {
+        return res.status(400).json({ error: "Invalid method ID" });
+      }
+      const error = validateMethod(req.body);
+      if (error) return res.status(400).json({ error });
+
       const {
         methodName,
         methodNameBD,
         methodImage,
         gateway = [],
-        color = "#000000",
+        color,
         userInputs = [],
         paymentPageImage = "",
         instruction = "",
         instructionBD = "",
         status = "active",
-        backgroundColor = "#ffffff",
-        buttonColor = "#000000",
-      } = req.body;
-
-      // Validate required fields
-      if (
-        !methodName ||
-        !methodNameBD ||
-        !methodImage ||
-        !color ||
-        !backgroundColor ||
-        !buttonColor
-      ) {
-        return res.status(400).json({ error: "Required fields are missing" });
-      }
-
-      // Validate userInputs
-      for (const input of userInputs) {
-        if (!["text", "number", "file"].includes(input.type)) {
-          return res.status(400).json({ error: "Invalid user input type" });
-        }
-        if (!input.name) {
-          return res.status(400).json({ error: "User input name is required" });
-        }
-      }
-
-      // Validate status
-      if (!["active", "inactive"].includes(status)) {
-        return res.status(400).json({ error: "Invalid status value" });
-      }
-
-      const updatedMethod = {
-        methodName,
-        methodNameBD,
-        methodImage,
-        gateway,
-        color,
-        userInputs,
-        paymentPageImage,
-        instruction,
-        instructionBD,
-        status,
         backgroundColor,
         buttonColor,
-        updatedAt: new Date(),
-      };
-
+      } = req.body;
       const result = await withdrawPaymentMethodCollection.updateOne(
-        { _id: new ObjectId(id) },
-        { $set: updatedMethod }
+        { _id: new ObjectId(req.params.id) },
+        {
+          $set: {
+            methodName: methodName.trim(),
+            methodNameBD: methodNameBD.trim(),
+            methodImage,
+            gateway,
+            color,
+            userInputs,
+            paymentPageImage,
+            instruction,
+            instructionBD,
+            status,
+            backgroundColor,
+            buttonColor,
+            updatedAt: new Date(),
+          },
+        }
       );
-
-      if (result.matchedCount === 0) {
-        return res.status(404).json({ error: "Method not found" });
-      }
-
-      res.status(200).json({ message: "Withdraw payment method updated" });
+      if (!result.matchedCount) return res.status(404).json({ error: "Method not found" });
+      return res.status(200).json({ message: "Withdraw payment method updated" });
     } catch (err) {
       console.error("Error in PUT /withdrawPaymentMethod:", err);
-      res.status(500).json({ error: err.message });
+      return res.status(500).json({ error: "Unable to update withdrawal method" });
     }
   });
 
-  // Delete a withdraw payment method (DELETE)
-  router.delete("/:id", async (req, res) => {
+  router.delete("/:id", requireAdmin, async (req, res) => {
     try {
-      const { id } = req.params;
-      const result = await withdrawPaymentMethodCollection.deleteOne({ _id: new ObjectId(id) });
-
-      if (result.deletedCount === 0) {
-        return res.status(404).json({ error: "Method not found" });
+      if (!ObjectId.isValid(req.params.id)) {
+        return res.status(400).json({ error: "Invalid method ID" });
       }
-
-      res.status(200).json({ message: "Withdraw payment method deleted" });
+      const result = await withdrawPaymentMethodCollection.deleteOne({
+        _id: new ObjectId(req.params.id),
+      });
+      if (!result.deletedCount) return res.status(404).json({ error: "Method not found" });
+      return res.status(200).json({ message: "Withdraw payment method deleted" });
     } catch (err) {
       console.error("Error in DELETE /withdrawPaymentMethod:", err);
-      res.status(500).json({ error: err.message });
+      return res.status(500).json({ error: "Unable to delete withdrawal method" });
     }
   });
 
