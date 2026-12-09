@@ -1,15 +1,27 @@
 import { Link, useNavigate } from "react-router-dom";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { FaQuestionCircle } from "react-icons/fa";
 import RightItem from "./RightItem";
-import { useSelector } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import { useToasts } from "react-toast-notifications";
 import { useLazyGetUserByIdQuery } from "@/redux/features/allApis/usersApi/usersApi";
+import { logout } from "@/redux/slices/authSlice";
+import { isSessionAuthError } from "@/lib/sessionAuth";
 
 const Withdrawal = () => {
   const { user, token } = useSelector((state) => state.auth);
   const { addToast } = useToasts();
   const navigate = useNavigate();
+  const dispatch = useDispatch();
+
+  const handleSessionExpired = useCallback(() => {
+    dispatch(logout());
+    addToast("Your sign-in session is no longer valid. Please log in again, then resubmit.", {
+      appearance: "error",
+      autoDismiss: true,
+    });
+    navigate("/login", { replace: true });
+  }, [dispatch, addToast, navigate]);
 
   // State for data
   const [withdrawMethods, setWithdrawMethods] = useState([]);
@@ -28,7 +40,6 @@ const Withdrawal = () => {
 
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState(null);
 
   // File upload function
   const uploadFile = async (file) => {
@@ -48,6 +59,10 @@ const Withdrawal = () => {
 
     if (!response.ok) {
       const errorData = await response.json();
+      if (isSessionAuthError(response.status, errorData.error)) {
+        handleSessionExpired();
+        return null;
+      }
       throw new Error(errorData.error || "Failed to upload file");
     }
 
@@ -71,6 +86,10 @@ const Withdrawal = () => {
         );
         if (!methodsResponse.ok) {
           const errorData = await methodsResponse.json();
+          if (isSessionAuthError(methodsResponse.status, errorData.error)) {
+            handleSessionExpired();
+            return;
+          }
           throw new Error(
             errorData.error || "Failed to fetch payment methods"
           );
@@ -90,6 +109,10 @@ const Withdrawal = () => {
           );
           if (!profileResponse.ok) {
             const errorData = await profileResponse.json();
+            if (isSessionAuthError(profileResponse.status, errorData.error)) {
+              handleSessionExpired();
+              return;
+            }
             throw new Error(errorData.error || "Failed to fetch profile");
           }
           const profileData = await profileResponse.json();
@@ -111,7 +134,6 @@ const Withdrawal = () => {
           setMinWithdraw(settingsData.settings.minWithdraw);
         }
       } catch (err) {
-        setError(err.message);
         addToast(`Error: ${err.message}`, {
           appearance: "error",
           autoDismiss: true,
@@ -122,7 +144,7 @@ const Withdrawal = () => {
     };
 
     fetchData();
-  }, [token]);
+  }, [token, addToast, handleSessionExpired]);
 
   // Initialize userInputs and reset gateway when method changes
   useEffect(() => {
@@ -141,8 +163,7 @@ const Withdrawal = () => {
     }
   }, [selectedMethod]);
 
-  const [triggerGetUserById, { data: userData, isLoading, isError }] =
-    useLazyGetUserByIdQuery();
+  const [triggerGetUserById] = useLazyGetUserByIdQuery();
 
   const getUserDataAgain = (props) => {
     if (props) {
@@ -162,7 +183,7 @@ const Withdrawal = () => {
 
   // Handle input changes
   const handleInputChange = (e, index) => {
-    const { name, value } = e.target;
+    const { value } = e.target;
     setFormData((prev) => {
       const newUserInputs = [...prev.userInputs];
       newUserInputs[index] = { ...newUserInputs[index], value };
@@ -177,6 +198,7 @@ const Withdrawal = () => {
 
     try {
       const filePath = await uploadFile(file);
+      if (!filePath) return;
       setFormData((prev) => {
         const newUserInputs = [...prev.userInputs];
         newUserInputs[index] = { ...newUserInputs[index], value: filePath };
@@ -274,6 +296,10 @@ const Withdrawal = () => {
 
       if (!response.ok) {
         const errorData = await response.json();
+        if (isSessionAuthError(response.status, errorData.error)) {
+          handleSessionExpired();
+          return;
+        }
         throw new Error(errorData.error || "Failed to submit withdrawal");
       }
 

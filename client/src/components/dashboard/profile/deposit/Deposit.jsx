@@ -1,11 +1,13 @@
 import { FaQuestionCircle } from "react-icons/fa";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useState, useEffect, useRef } from "react";
 import RightItem from "./RightItem";
 import axios from "axios";
-import { useSelector } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import { useToasts } from "react-toast-notifications";
 import { io } from "socket.io-client";
+import { logout } from "@/redux/slices/authSlice";
+import { isSessionAuthError } from "@/lib/sessionAuth";
 
 const Deposit = () => {
   const [paymentMethods, setPaymentMethods] = useState([]);
@@ -40,11 +42,22 @@ const Deposit = () => {
 
   const { mainColor, backgroundColor } = useSelector((state) => state.themeColor);
   const { user, token } = useSelector((state) => state.auth);
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
   const depositApiBase = (
     import.meta.env.VITE_DEPOSIT_API_BASE_URL ||
     import.meta.env.VITE_BASE_API_URL ||
     ""
   ).replace(/\/+$/, "");
+
+  const handleSessionExpired = () => {
+    dispatch(logout());
+    addToast("Your sign-in session is no longer valid. Please log in again, then resubmit.", {
+      appearance: "error",
+      autoDismiss: true,
+    });
+    navigate("/login", { replace: true });
+  };
 
   // Fetch data on component mount
   useEffect(() => {
@@ -316,11 +329,18 @@ const Deposit = () => {
             `${depositApiBase}/upload`,
             {
               method: "POST",
+              headers: {
+                Authorization: `Bearer ${token || ""}`,
+              },
               body: fileFormData,
             }
           );
           const uploadResult = await uploadResponse.json();
           if (!uploadResponse.ok) {
+            if (isSessionAuthError(uploadResponse.status, uploadResult.error)) {
+              handleSessionExpired();
+              return;
+            }
             throw new Error(uploadResult.error || "Failed to upload file");
           }
           updatedUserInputs[name] = {
@@ -398,6 +418,10 @@ const Deposit = () => {
       const result = await response.json();
 
       if (!response.ok) {
+        if (isSessionAuthError(response.status, result.error)) {
+          handleSessionExpired();
+          return;
+        }
         addToast(
           `Failed to create deposit transaction: ${
             result.error || "Unknown error"
