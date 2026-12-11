@@ -209,14 +209,28 @@ const usersApi = (
     if (typeof userInfo.username === "string") {
       userInfo.username = userInfo.username.trim();
     }
+    if (typeof userInfo.number === "string") {
+      userInfo.number = userInfo.number.trim();
+    }
+    if (typeof userInfo.phone === "string") {
+      userInfo.phone = userInfo.phone.trim();
+    }
     if (!userInfo?.username || !userInfo?.password) {
       return res
         .status(400)
         .send({ message: "Username and password are required" });
     }
     try {
+      const duplicateConditions = [{ username: userInfo.username }];
+      const submittedNumbers = [userInfo.number, userInfo.phone]
+        .filter((value) => value !== undefined && value !== null)
+        .map((value) => String(value).trim())
+        .filter(Boolean);
+      for (const number of new Set(submittedNumbers)) {
+        duplicateConditions.push({ number }, { phone: number });
+      }
       const existingUser = await usersCollection.findOne({
-        $or: [{ username: userInfo?.username }, { number: userInfo?.phone }],
+        $or: duplicateConditions,
       });
       if (existingUser)
         return res.status(400).json({ error: "User already exists" });

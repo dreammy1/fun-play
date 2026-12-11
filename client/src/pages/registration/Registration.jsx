@@ -40,10 +40,11 @@ const Registration = () => {
     const { confirmPassword, verificationCode, ...userInfo } = data;
     const result = await addUser(userInfo);
     if (result.error) {
-      // console.log(result.error.data.data.error);
+      const errorData = result.error.data;
 
       addToast(
-        result.error.data.message ||
+        errorData?.message ||
+          errorData?.error ||
           "এই নাম্বার অথবা  ইউজার নেম  একাউন্ট রয়েছে ভিন্ন নাম্বার ইউজার নেম ব্যাবহার করুন !!",
         {
           appearance: "error",
@@ -51,8 +52,9 @@ const Registration = () => {
         }
       );
       reloadVerificationCode();
+      return;
     }
-    if (result.data.insertedId) {
+    if (result.data?.insertedId) {
       addToast("একাউন্ট তৈরি হয়েছে", {
         appearance: "success",
         autoDismiss: true,
